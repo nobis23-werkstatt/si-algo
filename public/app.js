@@ -265,7 +265,8 @@ els.budgetModeSelect.addEventListener("change", async () => {
     return appendFeed({ agent: "genie", mode: "github-pages", text: "Public GitHub Pages runs 100% free in 3D mode." });
   }
   if (val === "coin") {
-    renderBudgetStatus({ zeroCostLock: true, usedSecToday: 0, dailyCapSec: 48, estimatedSpentUsdToday: 0 });
+    els.firewallBadge.className = "pill firewall-armed";
+    els.firewallBadge.textContent = "🪙 Prepaid Coin Armed (12s)";
     return appendFeed({ agent: "genie", mode: "world-coins", text: "Prepaid Coin Modus aktiv: Nächster Genie-4-Start bucht atomar 1 World-Coin (12s Take)." });
   }
   const payload = val === "lock" ? { zeroCostLock: true } : { zeroCostLock: false, maxBurstSec: Number(val) };
@@ -452,7 +453,7 @@ els.btnNewEscape.addEventListener("click", async () => {
   const seed = `${els.escapeSeedInput.value}-${Date.now() % 997}`;
   const tier = Number(els.escapeTierSelect.value) || 4;
   const puzzle = isStaticPagesMode
-    ? generateBrowserEscapePuzzle(seed)
+    ? generateBrowserEscapePuzzle(seed, { tier })
     : await fetch("./api/escape/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed, tier }) }).then((r) => r.json());
   world3d.loadEscapePuzzle(puzzle, (st) => {
     els.escapeOracleStatus.textContent = `[Tier ${puzzle.tier || 2} · ${puzzle.theme.title}] MinHeap-A*: ${puzzle.oracle.expandedAStar} vs ${puzzle.oracle.expandedBfs} BFS (${puzzle.oracle.aStarSpeedupRatio}x) · ${puzzle.oracle.reachableStates} States · 0 Dead-Ends · Raum: ${st.room?.name || "?"} ${st.escaped ? "🏆 ENTKOMMEN!" : ""}`;
@@ -462,7 +463,7 @@ els.btnExitEscape.addEventListener("click", () => world3d.clearEscapePuzzle());
 
 els.btnRunArena.addEventListener("click", async () => {
   const arena = isStaticPagesMode
-    ? runBrowserArena(els.arenaConceptInput.value)
+    ? runBrowserArena(els.arenaConceptInput.value, { limit: 6 })
     : await fetch("./api/arena/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: els.arenaConceptInput.value, limit: 6 }) }).then((r) => r.json());
   lastArenaResult = arena; els.btnExportArena.disabled = false; els.arenaGrid.innerHTML = "";
   arena.candidates.forEach((cand, idx) => {

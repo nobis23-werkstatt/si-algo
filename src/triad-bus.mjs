@@ -137,25 +137,54 @@ export async function probeLocalAgents() {
  * Derives a deterministic 0-€ 3D WebGL world blueprint from any text prompt
  * so the playable 3D viewport morphs instantaneously on every round!
  */
+export const ARCHETYPE_PALETTES = {
+  tekno_bunker_909: { skyColor: "#090614", accentColor: "#ff6a1a", portalColor: "#38bdf8" },
+  acid_reactor_bmin: { skyColor: "#071710", accentColor: "#32d7c8", portalColor: "#ff9f0a" },
+  gravity_colosseum: { skyColor: "#0a1628", accentColor: "#38bdf8", portalColor: "#34d399" },
+  quantum_lattice: { skyColor: "#051b1e", accentColor: "#c084fc", portalColor: "#2dd4bf" },
+  cathedral: { skyColor: "#091326", accentColor: "#38bdf8", portalColor: "#34d399" },
+  library: { skyColor: "#06191e", accentColor: "#2dd4bf", portalColor: "#c084fc" },
+  canyon: { skyColor: "#140e22", accentColor: "#f97316", portalColor: "#fbbf24" },
+  spire: { skyColor: "#0c1829", accentColor: "#a78bfa", portalColor: "#38bdf8" },
+  obsidian_vault: { skyColor: "#1a0b12", accentColor: "#f43f5e", portalColor: "#fbbf24" },
+  solarpunk_observatory: { skyColor: "#0b221e", accentColor: "#4ade80", portalColor: "#fde047" },
+  ice_citadel: { skyColor: "#081a2e", accentColor: "#7dd3fc", portalColor: "#e879f9" },
+  cyber_canal: { skyColor: "#111936", accentColor: "#fbbf24", portalColor: "#38bdf8" },
+  orbital_ring: { skyColor: "#060814", accentColor: "#a78bfa", portalColor: "#34d399" },
+  desert_monolith: { skyColor: "#24150b", accentColor: "#fb923c", portalColor: "#38bdf8" },
+  sub_abyss: { skyColor: "#03121c", accentColor: "#22d3ee", portalColor: "#c084fc" },
+  sovereign_citadel: { skyColor: "#081226", accentColor: "#38bdf8", portalColor: "#fbbf24" },
+  resonance_sanctuary: { skyColor: "#06191f", accentColor: "#2dd4bf", portalColor: "#fbbf24" },
+};
+
 export function deriveBlueprintFromSeed(text = "") {
   const s = String(text || "").toLowerCase();
   let archetype = "cathedral";
-  if (/library|archive|basalt|scriptorium|book/.test(s)) archetype = "library";
-  else if (/canyon|alley|kyoto|canal|gorge|rain/.test(s)) archetype = "canyon";
+  if (/tekno_bunker_909|\btekno\b|\b909\b|bunker|rave/.test(s)) archetype = "tekno_bunker_909";
+  else if (/acid_reactor_bmin|\b303\b|\bacid\b|reactor|diode/.test(s)) archetype = "acid_reactor_bmin";
+  else if (/gravity_colosseum|gravity|colosseum|gyro/.test(s)) archetype = "gravity_colosseum";
+  else if (/quantum_lattice|quantum|lattice/.test(s)) archetype = "quantum_lattice";
+  else if (/obsidian_vault|obsidian|siege|foundry/.test(s)) archetype = "obsidian_vault";
+  else if (/solarpunk_observatory|solarpunk|conservatory|botanical|greenhouse/.test(s)) archetype = "solarpunk_observatory";
+  else if (/ice_citadel|cryo|glacier|\bice\b|arctic/.test(s)) archetype = "ice_citadel";
+  else if (/cyber_canal|impasto|canal|oil-painting/.test(s)) archetype = "cyber_canal";
+  else if (/orbital_ring|orbital|causeway|portal ring/.test(s)) archetype = "orbital_ring";
+  else if (/desert_monolith|desert|sandstone|monolith/.test(s)) archetype = "desert_monolith";
+  else if (/sub_abyss|abyss|trench|pelagic|underwater/.test(s)) archetype = "sub_abyss";
+  else if (/sovereign_citadel|sovereign citadel/.test(s)) archetype = "sovereign_citadel";
+  else if (/resonance_sanctuary|sanctuary|klang-kuppel|klang-oase/.test(s)) archetype = "resonance_sanctuary";
+  else if (/library|archive|basalt|scriptorium|book/.test(s)) archetype = "library";
+  else if (/canyon|alley|kyoto|gorge|rain/.test(s)) archetype = "canyon";
   else if (/spire|cloud|alpine|tower|sky/.test(s)) archetype = "spire";
 
   let particles = "fireflies";
   if (/rain|storm|wet|canal/.test(s)) particles = "rain";
-  else if (/snow|ice|frost|alpine/.test(s)) particles = "snow";
-  else if (/ember|brass|clockwork|forge|solarpunk/.test(s)) particles = "embers";
+  else if (/snow|ice|frost|glacier|cryo|alpine/.test(s)) particles = "snow";
+  else if (/mist|quantum|orbital|gravity/.test(s)) particles = "mist";
+  else if (/spores|sanctuary|klang/.test(s)) particles = "spores";
+  else if (/ember|brass|clockwork|forge|tekno|bunker|desert|obsidian/.test(s)) particles = "embers";
 
-  const palettes = {
-    cathedral: { skyColor: "#091326", accentColor: "#38bdf8", portalColor: "#34d399" },
-    library: { skyColor: "#06191e", accentColor: "#2dd4bf", portalColor: "#c084fc" },
-    canyon: { skyColor: "#140e22", accentColor: "#f97316", portalColor: "#fbbf24" },
-    spire: { skyColor: "#0c1829", accentColor: "#a78bfa", portalColor: "#38bdf8" },
-  };
-  const pal = palettes[archetype];
+  const pal = ARCHETYPE_PALETTES[archetype] || ARCHETYPE_PALETTES.cathedral;
 
   return {
     archetype,
@@ -324,7 +353,7 @@ export class TriadCreativeBus {
     const sys = [
       "You are Claude (Coherence Director & Sovereign Integrator) uniting AGY and Grok for a playable 3D & Genie 4 world.",
       "Respond with ONLY valid JSON matching:",
-      '{"worldPrompt":"First-person walking ... Audio: ...","steerPrompt":"Mid-session mutation < 260 chars","rationale":"1 short sentence","confidence":0.87,"archetype":"cathedral|library|canyon|spire","particles":"fireflies|rain|embers|snow","skyColor":"#091326","accentColor":"#38bdf8","portalColor":"#34d399","choreography":[{"input":"key_w","holdMs":1400}]}',
+      `{"worldPrompt":"First-person walking ... Audio: ...","steerPrompt":"Mid-session mutation < 260 chars","rationale":"1 short sentence","confidence":0.87,"archetype":"${Object.keys(ARCHETYPE_PALETTES).join("|")}","particles":"fireflies|rain|embers|snow|mist|spores","skyColor":"#091326","accentColor":"#38bdf8","portalColor":"#34d399","choreography":[{"input":"key_w","holdMs":1400}]}`,
       "Never include musical soundtracks; use physical Foley audio.",
     ].join(" ");
 
