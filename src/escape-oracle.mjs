@@ -6,7 +6,7 @@
 // - Guarantees deadEnds === 0 across every reachable state.
 
 export const MAX_PUZZLE_TIER = 4;
-export const WORLD_ARCHETYPES_COUNT = 16;
+export const WORLD_ARCHETYPES_COUNT = 17;
 
 export const ESCAPE_THEMES = [
   { id: "chronos-orrery", title: "Chronos Brass Orrery", sky: "#091428", accent: "#38bdf8", portalColor: "#34d399", archetype: "cathedral", particles: "embers" },
@@ -107,7 +107,10 @@ export function generateEscapePuzzle(seedText = "", { tier = 2 } = {}) {
   const roomCount = reqCount + 1;
   const goalMask = (1 << reqCount) - 1;
 
-  const rooms = ROOM_TEMPLATES.slice(0, roomCount);
+  const rooms =
+    roomCount >= ROOM_TEMPLATES.length
+      ? ROOM_TEMPLATES.slice(0, roomCount)
+      : [...ROOM_TEMPLATES.slice(0, roomCount - 2), ...ROOM_TEMPLATES.slice(-2)];
   const corridorLength = 22 + roomCount * 15;
   const interactables = [];
 
@@ -142,14 +145,14 @@ export function generateEscapePuzzle(seedText = "", { tier = 2 } = {}) {
     });
   }
 
-  // Reversible decoy trap in penultimate room
+  // Reversible decoy trap in penultimate room (placed on opposite wall from final required rune)
   const trapResetBit = 1 << Math.max(0, reqCount - 2);
   interactables.push({
     id: "decoy_trap",
     roomIdx: reqCount - 1,
     label: "Gilded Siren Lever (Suspicious)",
     z: -(10 + (reqCount - 1) * 15),
-    x: -3.7,
+    x: (reqCount - 1) % 2 === 0 ? 3.7 : -3.7,
     kind: "decoy",
     resetsBit: trapResetBit,
     effectText: "TRAP! Decoy vented steam and reset the previous prism!",

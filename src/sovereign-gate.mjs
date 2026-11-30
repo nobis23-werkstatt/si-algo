@@ -55,20 +55,21 @@ export function evaluateCreativeTriad({ agyText = "", grokText = "", claudeSynth
 
   const worldPrompt = String(claudeSynthesis.worldPrompt || "").trim();
   const steerPrompt = String(claudeSynthesis.steerPrompt || worldPrompt).trim();
+  const effectivePrompt = worldPrompt || steerPrompt;
 
-  if (!worldPrompt && !steerPrompt) {
+  if (!effectivePrompt) {
     flags.push("empty_world_prompt");
   }
 
   const hasFirstPersonCue =
     /\b(first-person|walking|walk|footsteps|ahead|path|corridor|bridge|alley|courtyard)\b/i.test(
-      worldPrompt
+      effectivePrompt
     );
   const hasFoleyAudioCue = /\baudio\s*:|\b(footsteps|rustling|lapping|hum|clicks|patter|creak|echo|clink|wind)\b/i.test(
-    worldPrompt
+    effectivePrompt
   );
   const forbiddenMusicDrone = /\b(soundtrack|orchestral score|synthwave track|background music|dubstep)\b/i.test(
-    worldPrompt
+    effectivePrompt
   );
   if (forbiddenMusicDrone) {
     flags.push("musical_soundtrack_penalty");

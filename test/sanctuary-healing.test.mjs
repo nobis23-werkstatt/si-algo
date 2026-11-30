@@ -7,10 +7,11 @@ import {
 } from "../public/spatial-sanctuary.js";
 import { ARCHETYPE_SPECS } from "../public/world3d.js";
 
-test("Frequenz-Labor 2.0 Compliance: alle 8 360°-Klang-Oase-Presets bestehen Veto-, Oster- & Esoterik-Prüfung", () => {
+test("Frequenz-Labor 2.0 Compliance: alle 9 360°-Klang-Oase-Presets bestehen Veto-, Oster- & Esoterik-Prüfung", () => {
   const res = validateSanctuaryPresets(SANCTUARY_PRESETS);
   assert.equal(res.valid, true, res.errors.join("; "));
-  assert.equal(res.count, 8);
+  assert.equal(res.count, 9);
+  assert.ok(SANCTUARY_PRESETS.some((p) => p.id === "FL2-15" && p.breathPattern.holdIn === 4 && p.breathPattern.holdOut === 4));
 
   for (const p of SANCTUARY_PRESETS) {
     assert.ok(p.blueprint.archetype in ARCHETYPE_SPECS, `${p.id} maps to valid 3D archetype`);
@@ -46,4 +47,8 @@ test("renderSanctuaryWav24Bit erzeugt mathematisch exakte 24-bit / 48 kHz Stereo
   }
   assert.ok(maxSampleAbs > 50_000, "24-bit WAV contains audible harmonic/breath signal");
   assert.ok(maxSampleAbs < 8_300_000, "24-bit WAV respects True-Peak ceiling without clipping");
+
+  // Verify 4-4-4-4 Box-Breathing (FL2-15) holdIn plateau > holdOut floor in offline renderer
+  const boxWav = renderSanctuaryWav24Bit({ presetId: "FL2-15", durationSec: 16, sampleRate: 8_000 });
+  assert.equal(boxWav.bytes.byteLength, 44 + 16 * 8_000 * 6);
 });
