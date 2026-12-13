@@ -264,7 +264,8 @@ els.budgetModeSelect.addEventListener("change", async () => {
     return appendFeed({ agent: "genie", mode: "github-pages", text: "Public GitHub Pages runs 100% free in 3D mode." });
   }
   if (val === "coin") {
-    renderBudgetStatus({ zeroCostLock: true, usedSecToday: 0, dailyCapSec: 48, estimatedSpentUsdToday: 0 });
+    els.firewallBadge.className = "pill firewall-armed";
+    els.firewallBadge.textContent = "🪙 Prepaid Coin Armed (12s)";
     return appendFeed({ agent: "genie", mode: "world-coins", text: "Prepaid Coin Modus aktiv: Nächster Genie-4-Start bucht atomar 1 World-Coin (12s Take)." });
   }
   const payload = val === "lock" ? { zeroCostLock: true } : { zeroCostLock: false, maxBurstSec: Number(val) };

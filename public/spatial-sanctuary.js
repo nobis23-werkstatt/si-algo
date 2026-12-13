@@ -112,6 +112,25 @@ export const SANCTUARY_PRESETS = [
     blueprint: { archetype: "library", skyColor: "#0a1929", accentColor: "#60a5fa", portalColor: "#2dd4bf", particles: "spores", fogDensity: 0.2 },
   },
   {
+    id: "FL2-15",
+    name: "Box-Atmung Takt-Ruhe (4-4-4-4 Symmetrie)",
+    category: "focus",
+    evidence: "A",
+    headphonesRequired: false,
+    carrierHz: 200,
+    beatHz: 0,
+    amDepth: 0,
+    droneRatios: [1, 1.5, 2],
+    noiseKind: "pink",
+    breathPattern: { label: "4s Ein · 4s Halten · 4s Aus · 4s Pause", inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 },
+    targetGain: 0.21,
+    autoSleepFade: false,
+    summary: "Strukturierte 4-4-4-4-Kastenatmung mit klaren Halteplateaus in schwebungsfreier Reiner Stimmung (200/300/400 Hz) für ruhige Konzentrations-Routinen.",
+    caveat: "Evidenz A für strukturierte langsame Atemführung im Alltags- und Fokus-Training (Balban et al. 2023; Laborde et al. 2022). Kein Medizinprodukt.",
+    sources: ["Balban et al. (2023), Cell Reports Medicine", "Laborde et al. (2022), Neurosci Biobehav Rev"],
+    blueprint: { archetype: "sovereign_citadel", skyColor: "#081226", accentColor: "#38bdf8", portalColor: "#fbbf24", particles: "spores", fogDensity: 0.22 },
+  },
+  {
     id: "FL2-16",
     name: "360° Alpha-Ruhekuppel (4s/6s + 10 Hz Binaural)",
     category: "relaxation",
@@ -321,14 +340,18 @@ export function renderSanctuaryWav24Bit({
     const fadeOut = rem < fadeWindow ? 0.5 * (1 - Math.cos(Math.PI * Math.max(0, rem / fadeWindow))) : 1;
     const masterEnv = fadeIn * fadeOut * preset.targetGain;
 
-    // Breath coherence wave [0..1]
+    // Breath coherence wave [0.35..1.0] with full holdIn & holdOut plateau parity
     const ct = t % cycleSec;
     const inTotal = (bp.inhale || 4) + (bp.secondInhale || 0);
-    let breathEnv = 0.5;
+    const holdIn = bp.holdIn || 0;
+    const exhale = Math.max(0.5, bp.exhale || 6);
+    let breathEnv = 0.35;
     if (ct < inTotal) {
       breathEnv = 0.35 + 0.65 * (0.5 - 0.5 * Math.cos((Math.PI * ct) / inTotal));
-    } else {
-      const exT = Math.min(1, (ct - inTotal) / Math.max(0.5, bp.exhale || 6));
+    } else if (ct < inTotal + holdIn) {
+      breathEnv = 1.0;
+    } else if (ct < inTotal + holdIn + exhale) {
+      const exT = Math.min(1, (ct - inTotal - holdIn) / exhale);
       breathEnv = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(Math.PI * exT));
     }
 

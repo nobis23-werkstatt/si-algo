@@ -171,7 +171,8 @@ function serveStaticWithGzipAndRange(req, res, filePath, contentType) {
 
 export function createStudioServer({
   zeroCostLock = true,
-  ledgerFile = null,
+  ledgerFile = undefined,
+  budgetFile = undefined,
   vaultFile = undefined,
   allowLoopbackQuickUnlock = true,
 } = {}) {
@@ -181,14 +182,14 @@ export function createStudioServer({
   });
 
   const genie = new GenieSessionManager({
-    budgetPath: path.join(ROOT, "data", "budget-ledger.json"),
+    budgetPath: budgetFile === undefined ? path.join(ROOT, "data", "budget-ledger.json") : budgetFile,
     zeroCostLock,
     maxBurstSec: 12,
     dailyCapSec: 48,
   });
 
   const coins = new WorldCoinLedger({
-    ledgerFile: ledgerFile ?? path.join(ROOT, "data", "world-coins.json"),
+    ledgerFile: ledgerFile === undefined ? path.join(ROOT, "data", "world-coins.json") : ledgerFile,
   });
 
   const bus = new TriadCreativeBus({
@@ -382,11 +383,7 @@ export function createStudioServer({
 
       if (req.method === "POST" && pathname === "/api/admin/reset-budget") {
         adminVault.requireRequestAuth(req);
-        if (genie.budget) {
-          genie.budget.usedSecToday = 0;
-          if (typeof genie._saveBudget === "function") genie._saveBudget();
-        }
-        const budget = genie.getBudgetStatus();
+        const budget = genie.updateBudgetPolicy({ resetToday: true });
         broadcastSse({ type: "budget.updated", budget });
         return sendJson(res, 200, { ok: true, budget });
       }

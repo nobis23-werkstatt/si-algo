@@ -308,6 +308,9 @@ export class PlayableWorld3D {
       this.bannerText = item.effectText;
     } else if (item.kind === "decoy") {
       this.escapeMask &= ~item.resetsBit;
+      if (!(this.god?.active && this.god?.noclip)) {
+        this.cam.z = Math.max(this.cam.z, this._computeEscapeMinZ());
+      }
       this.dropFlash = 0.85;
       this.audio?.playChime("trap");
       this.bannerText = item.effectText;
@@ -319,6 +322,20 @@ export class PlayableWorld3D {
     }
     this._notifyEscape();
     return { ok: true, item, mask: this.escapeMask, escaped: this.escaped };
+  }
+
+  _computeEscapeMinZ() {
+    const maxLen = this.blueprint.corridorLength || 84;
+    if (!this.escapePuzzle || this.escaped) return -maxLen;
+    const goalMask = this.escapePuzzle.goalMask || 15;
+    let unlockedStages = 0;
+    for (let b = 0; b < 8; b++) {
+      if ((goalMask & (1 << b)) === 0) break;
+      if ((this.escapeMask & (1 << b)) !== 0) unlockedStages++;
+      else break;
+    }
+    const totalStages = Math.round(Math.log2(goalMask + 1));
+    return unlockedStages < totalStages ? Math.max(-maxLen, -(18 + unlockedStages * 15)) : -maxLen;
   }
 
   _notifyEscape() {
@@ -364,9 +381,10 @@ export class PlayableWorld3D {
     const gm = this.escapePuzzle.goalMask || 15;
     const nextItem = this.escapePuzzle.interactables.find((it) => {
       if (it.kind === "switch") {
+        const isRequired = (it.flagBit & gm) !== 0;
         const notSet = (this.escapeMask & it.flagBit) === 0;
         const reqOk = ((this.escapeMask & (it.requiresMask || 0)) === (it.requiresMask || 0));
-        return notSet && reqOk;
+        return isRequired && notSet && reqOk;
       }
       if (it.kind === "portal") {
         return (this.escapeMask & gm) === gm && !this.escaped;
@@ -431,21 +449,7 @@ export class PlayableWorld3D {
       } else {
         this.cam.x = Math.max(-6.2, Math.min(6.2, this.cam.x));
 
-        const maxLen = this.blueprint.corridorLength || 84;
-        let minZ = -maxLen;
-        if (this.escapePuzzle && !this.escaped) {
-          const goalMask = this.escapePuzzle.goalMask || 15;
-          let unlockedStages = 0;
-          for (let b = 0; b < 8; b++) {
-            if ((goalMask & (1 << b)) === 0) break;
-            if ((this.escapeMask & (1 << b)) !== 0) unlockedStages++;
-            else break;
-          }
-          const totalStages = Math.round(Math.log2(goalMask + 1));
-          if (unlockedStages < totalStages) {
-            minZ = Math.max(minZ, -(18 + unlockedStages * 15));
-          }
-        }
+        const minZ = this._computeEscapeMinZ();
 
         if (this.cam.z < minZ) {
           if (!this.escapePuzzle && this.cam.z <= minZ + 0.5) {
@@ -777,6 +781,7 @@ export class PlayableWorld3D {
           } else {
             const isNext =
               (it.kind === "switch" &&
+                (it.flagBit & gm) !== 0 &&
                 (this.escapeMask & it.flagBit) === 0 &&
                 (this.escapeMask & (it.requiresMask || 0)) === (it.requiresMask || 0)) ||
               (it.kind === "portal" && (this.escapeMask & gm) === gm && !this.escaped);

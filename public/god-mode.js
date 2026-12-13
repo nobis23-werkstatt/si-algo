@@ -43,7 +43,16 @@ export async function verifyPortableGodKeyWebCrypto(
       sigBytes,
       dataBytes
     );
-    if (!ok) return { valid: false, reason: "ECDSA P-256 Signatur ungültig." };
+    if (!ok) {
+      if (envelope.publicKeySpkiB64 && envelope.publicKeySpkiB64 !== pinnedSpkiB64) {
+        return {
+          valid: false,
+          reason:
+            "Fremder Vault-Schlüssel: GodKey stammt von einer anderen lokalen Vault-Instanz als dem gepinnten GitHub-Pages-Schlüssel.",
+        };
+      }
+      return { valid: false, reason: "ECDSA P-256 Signatur ungültig." };
+    }
 
     const claims = JSON.parse(envelope.payload);
     if (claims.schema !== "n23-godkey/v1" || claims.scope !== "private_god_neo_blick") {

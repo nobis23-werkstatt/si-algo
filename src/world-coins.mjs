@@ -126,8 +126,9 @@ export class WorldCoinLedger {
 
   mintVoucher({ code = null, coins = 3, note = "" } = {}) {
     const cleanCoins = Math.max(1, Math.min(250, Math.round(Number(coins) || 3)));
+    const cleanCustom = code ? String(code).trim().toUpperCase() : "";
     const finalCode =
-      code ||
+      cleanCustom ||
       `N23-${cleanCoins}C-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
     this.state.vouchers[finalCode] = {
       code: finalCode,
