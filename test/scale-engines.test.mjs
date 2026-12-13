@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ARCHETYPE_SPECS } from "../public/world3d.js";
+import {
+  generateBrowserAcidMidiBytes,
+  generateBrowserEscapePuzzle,
+  recordBrowserBrierVote,
+  runBrowserArena,
+} from "../public/browser-engines.js";
 import { MOTIVATION_TRACK_CUES } from "../public/track-sync.js";
 import { ESCAPE_THEMES, generateEscapePuzzle } from "../src/escape-oracle.mjs";
-import { MIDI_SCALES, generateAcidMidi } from "../src/midi-forge.mjs";
+import { MIDI_SCALES, generateAcidMidi, validateSmfMidi } from "../src/midi-forge.mjs";
 import { createStudioServer } from "../src/server.mjs";
 import { ARENA_PROFILES, runVariantArena } from "../src/variant-arena.mjs";
 
@@ -102,4 +108,35 @@ test("HTTP Server delivers Gzipped vendor bundle (<300 KB), MP3 Byte-Ranges (206
   } finally {
     await shutdown();
   }
+});
+
+test("Static GitHub Pages Browser Engines: 4-Track SMF1 MIDI, 4-Tier A* Escape, 12x Arena & Brier Vote", () => {
+  for (const scaleKey of Object.keys(MIDI_SCALES)) {
+    const smf0 = Buffer.from(generateBrowserAcidMidiBytes({ bpm: 180, bars: 4, scale: scaleKey, multiTrack: false }));
+    const v0 = validateSmfMidi(smf0, { expectedBars: 4 });
+    assert.equal(v0.valid, true);
+    assert.equal(v0.format, 0);
+    assert.equal(v0.numTracks, 1);
+
+    const smf1 = Buffer.from(generateBrowserAcidMidiBytes({ bpm: 180, bars: 4, scale: scaleKey, multiTrack: true }));
+    const v1 = validateSmfMidi(smf1, { expectedBars: 4 });
+    assert.equal(v1.valid, true);
+    assert.equal(v1.format, 1);
+    assert.equal(v1.numTracks, 4);
+  }
+
+  for (const tier of [1, 2, 3, 4]) {
+    const p = generateBrowserEscapePuzzle(`static-tier-${tier}`, { tier });
+    assert.equal(p.tier, tier);
+    assert.equal(p.oracle.solvable, true);
+    assert.equal(p.oracle.deadEnds, 0);
+  }
+
+  const arena = runBrowserArena("180-BPM Tekno Bunker", { limit: 12 });
+  assert.equal(arena.candidates.length, 12);
+  assert.equal(arena.winnerId, "delta-tekno-180");
+
+  const vote = recordBrowserBrierVote(1, 0.88);
+  assert.ok(typeof vote.brier_delta === "number");
+  assert.ok(vote.sovereign_integral > 0.8);
 });

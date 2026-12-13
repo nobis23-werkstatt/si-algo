@@ -41,6 +41,7 @@ jobs:
           mkdir -p _site/vendor/genai
           cp -r public/* _site/
           cp -r node_modules/@google/genai/dist/web/* _site/vendor/genai/
+          find _site/vendor/genai -type f \( -name "*.map" -o -name "*.d.ts" \) -delete
           cat << 'EOF' > _site/vendor/p-retry.mjs
           export class AbortError extends Error {
             constructor(message) {

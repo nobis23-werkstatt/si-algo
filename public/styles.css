@@ -100,6 +100,52 @@ body {
   color: #fde68a;
 }
 
+.pill-link {
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.pill-link:hover {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.48);
+  color: #e0f2fe;
+}
+
+.pill-link.vault-cta {
+  background: rgba(204, 255, 0, 0.12);
+  border-color: rgba(204, 255, 0, 0.44);
+  color: #e5ff80;
+}
+
+.pill-link.vault-cta:hover {
+  background: rgba(204, 255, 0, 0.22);
+  border-color: rgba(204, 255, 0, 0.72);
+  color: #f4ffbf;
+}
+
+.forge-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--panel-border);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.forge-footer a {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.forge-footer a:hover {
+  color: #e5ff80;
+  text-decoration: underline;
+}
+
 .dot {
   width: 8px;
   height: 8px;

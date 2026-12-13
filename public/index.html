@@ -3,7 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>5D Triad Forge v4.0 Ultra — 180-BPM Sync · World-Coins · 16 Archetypes · Genie 4</title>
+  <title>5D Triad Forge v4.0 Ultra — 180-BPM Sync · 16 3D-Welten · Acid-303 Synth | NOBIS23</title>
+  <meta name="description" content="Interaktives Browser-Studio der NOBIS23 Werkstatt mit 16 spielbaren 3D-Welten synchronisiert auf 180 BPM h-Moll, WebAudio Acid-303-Synth, 4-Spur-Ableton-MIDI-Export und A* Infinite Escape Room." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://nobis23-werkstatt.github.io/si-algo/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="NOBIS23 Werkstatt" />
+  <meta property="og:title" content="5D Triad Forge v4.0 Ultra — 180-BPM Sync &amp; 16 3D-Welten | NOBIS23" />
+  <meta property="og:description" content="16 spielbare 3D-Welten auf 180 BPM h-Moll, WebAudio Acid-303-Synth mit Ableton-MIDI-Export &amp; A* Escape Room im Browser." />
+  <meta property="og:url" content="https://nobis23-werkstatt.github.io/si-algo/" />
+  <meta property="og:image" content="https://nobis23.com/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@nob_is23" />
+  <meta name="twitter:title" content="5D Triad Forge v4.0 Ultra | NOBIS23 Werkstatt" />
+  <meta name="twitter:description" content="16 spielbare 3D-Welten auf 180 BPM h-Moll, WebAudio Acid-303-Synth &amp; Ableton-MIDI-Export." />
+  <meta name="twitter:image" content="https://nobis23.com/og-image.png" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"5D Triad Forge v4.0 Ultra","url":"https://nobis23-werkstatt.github.io/si-algo/","codeRepository":"https://github.com/nobis23-werkstatt/si-algo","applicationCategory":"MultimediaApplication","operatingSystem":"Web","inLanguage":"de","isAccessibleForFree":true,"author":{"@type":"Person","name":"Paul Feichtinger","url":"https://nobis23.com/"},"isPartOf":{"@type":"WebSite","name":"NOBIS23 Werkstatt","url":"https://nobis23.com/"}}
+  </script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230b1325'/><circle cx='32' cy='32' r='19' fill='none' stroke='%2338bdf8' stroke-width='5'/><circle cx='32' cy='32' r='8' fill='%2334d399'/></svg>" />
   <link rel="stylesheet" href="./styles.css" />
@@ -22,7 +39,7 @@
       <div class="brand-orb"></div>
       <div>
         <h1>5D Triad Forge v4.0 Ultra · Sovereign World</h1>
-        <p>16 Archetypes · 180-BPM B-Minor Sync · Prepaid World-Coins · Touch APK Ready</p>
+        <p>16 3D-Welten · 180-BPM B-Minor Sync · 360° Klang-Oase · 4-Stem MIDI</p>
       </div>
     </div>
 
@@ -33,6 +50,8 @@
       <span class="pill"><span class="dot" id="dot-key"></span><span id="keyLabel">gcloud: checking</span></span>
       <span class="pill firewall-locked" id="firewallBadge">🔒 0€ Lock Active</span>
       <span class="pill god-pill hidden" id="godStatusBadge" title="Privater Sovereign Modus aktiv">👑 GOD · ADMIN</span>
+      <a class="pill pill-link" href="https://nobis23.com/" target="_blank" rel="noopener" title="Zurück zur NOBIS23 Werkstatt">← nobis23.com</a>
+      <a class="pill pill-link vault-cta" href="https://nobis23.com/kitchen-buecher" target="_blank" rel="noopener" title="15 Producer-, DAW- &amp; Agent-Rezeptbücher + 4 Spar-Bundles">📚 Kitchen Vault ↗</a>
     </div>
 
     <form class="key-form" id="keyForm" style="display:flex;gap:6px;">
@@ -250,7 +269,7 @@
           <button id="btnExitEscape">Exit</button>
         </div>
         <div class="code-hint" id="escapeOracleStatus">
-          Wähle Tier 1–4: Binary-Min-Heap A* beweist 0 Sackgassen in unter 1 ms (`>6×` weniger Knoten als BFS!).
+          Wähle Tier 1–4: Binary-Min-Heap A* beweist 0 Sackgassen in unter 1 ms (&gt;6× weniger Knoten als BFS!).
         </div>
       </div>
 
@@ -340,16 +359,20 @@
     </section>
 
     <aside class="card">
-      <!-- Prepaid World-Coins Wallet Bar -->
-      <div class="coin-bar">
-        <strong>🪙 World-Coins: <span id="coinBalance">0</span></strong>
-        <input type="text" id="coinCodeInput" placeholder="Code z.B. N23-GOLD-180BPM" style="width:155px;padding:4px 8px;font-size:0.74rem;" />
-        <button id="btnRedeemCoin" style="padding:4px 9px;font-size:0.74rem;">Einlösen</button>
-        <a href="https://nobis23.gumroad.com" target="_blank" rel="noopener" class="dl-link" style="margin-left:auto;">Shop →</a>
+      <!-- Prepaid World-Coins Wallet Bar (auto-adapts in static GitHub Pages mode) -->
+      <div class="coin-bar" id="coinWalletBar">
+        <span id="coinBackendWidgets" style="display:contents;">
+          <strong>🪙 World-Coins: <span id="coinBalance">0</span></strong>
+          <input type="text" id="coinCodeInput" placeholder="Code z.B. N23-GOLD-180BPM" style="width:155px;padding:4px 8px;font-size:0.74rem;" />
+          <button id="btnRedeemCoin" style="padding:4px 9px;font-size:0.74rem;">Einlösen</button>
+        </span>
+        <span id="staticEngineBadge" class="hidden" style="font-size:0.74rem;color:#a7f3d0;font-weight:600;">⚡ 100 % Browser-Lokal · Kein Abo nötig</span>
+        <a href="https://nobis23.com" target="_blank" rel="noopener" class="dl-link" style="margin-left:auto;">Werkstatt ↗</a>
+        <a href="https://nobis23.gumroad.com" target="_blank" rel="noopener" class="dl-link">Shop ↗</a>
       </div>
 
       <div class="triad-header">
-        <h2>Triad Bus (`agy` · `grok` · `claude`)</h2>
+        <h2>Triad Bus (<code>agy</code> · <code>grok</code> · <code>claude</code>)</h2>
         <span class="pill" id="gateBadge">Gate: READY</span>
       </div>
 
@@ -375,6 +398,16 @@
       <div class="feed" id="triadFeed"></div>
     </aside>
   </main>
+
+  <footer class="forge-footer">
+    <span><strong>NOBIS23 Werkstatt</strong> · 100 % Browser-Synth, 4-Spur-MIDI &amp; 3D-Engine ohne Abo</span>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;">
+      <a href="https://nobis23.com/ai-studio" target="_blank" rel="noopener">AI-Visibility &amp; Agent-Stack Studio</a>
+      <a href="https://nobis23.gumroad.com/l/synth-daw-studio-bundle" target="_blank" rel="noopener">Synth, DAW &amp; Ableton Bundle (45 €) ↗</a>
+      <a href="https://nobis23.com/kitchen-buecher" target="_blank" rel="noopener">Complete Kitchen Vault (15 Bücher) ↗</a>
+      <a href="https://nobis23.gumroad.com/subscribe" target="_blank" rel="noopener">Werkstatt-Updates (0 €) ↗</a>
+    </div>
+  </footer>
 
   <!-- Private Sovereign Vault Unlock Modal (Hidden unless triggered via #razz / Ctrl+Shift+G / 3x Orb) -->
   <div class="vault-modal-backdrop hidden" id="vaultModal">

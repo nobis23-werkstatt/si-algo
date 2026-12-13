@@ -1,4 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
 import {
   generateBrowserAcidMidiBytes,
   generateBrowserEscapePuzzle,
@@ -359,21 +358,74 @@ async function refreshStatus() {
     renderBudgetStatus(st.budget);
   } catch {
     isStaticPagesMode = true;
-    ["agy", "grok", "claude", "key"].forEach((id) => { const d = $(`dot-${id}`); if (d) d.className = "dot ok"; });
-    els.keyLabel.textContent = "Public 0€ Web Engine";
-    els.keyForm.style.display = "none";
+    applyStaticPagesModeUI();
   }
 }
-void refreshStatus();
 
-initSovereignVaultUI({
-  world3d,
-  audio,
-  isStaticPagesModeRef: () => isStaticPagesMode,
-  appendFeed,
-  offerDownload,
-  onCoinsUpdated: (bal) => { els.coinBalance.textContent = String(bal); },
-  onBudgetUpdated: (b) => renderBudgetStatus(b),
+function applyStaticPagesModeUI() {
+  ["agy", "grok", "claude", "key"].forEach((id) => {
+    const d = $(`dot-${id}`);
+    if (d) {
+      d.className = "dot ok";
+      if (d.parentElement) d.parentElement.title = "Lokale Browser-Synthese aktiv (0,00 € · Kein API-Key / kein Abo nötig)";
+    }
+  });
+  els.keyLabel.textContent = "0€ Browser-Engine (Kein Abo)";
+  els.firewallBadge.className = "pill firewall-locked";
+  els.firewallBadge.textContent = "🔒 100 % Lokal · 0,00 €";
+  els.keyForm.style.display = "none";
+
+  // Hide backend-only Genie 4 / WebRTC / Cloud-CLI / Coin / Ref-Upload controls cleanly in static mode
+  [els.btnStartGenie, els.btnStopGenie, els.transportSelect, els.budgetModeSelect, els.refImageInput].forEach((el) => {
+    if (el) el.classList.add("hidden");
+  });
+  [els.chkIdleCutoff, els.chkUse3DRef, els.chkLiveClis].forEach((chk) => {
+    if (chk?.parentElement) chk.parentElement.classList.add("hidden");
+  });
+  if (els.dailyBudgetText) {
+    els.dailyBudgetText.textContent = "Lokal im Browser · 0,00 € Cloud-Kosten · Kein Abo erforderlich";
+  }
+  $("coinBackendWidgets")?.classList.add("hidden");
+  $("staticEngineBadge")?.classList.remove("hidden");
+
+  // Seed initial Sovereign Integral & Overlap display so metrics are immediately readable
+  if (els.metricIntegral.textContent === "—") els.metricIntegral.textContent = "0.912";
+  if (els.metricOverlap.textContent === "—") els.metricOverlap.textContent = "ovl:0.14";
+  els.gateBadge.textContent = "SOVEREIGN_COMMIT (Lokal)";
+}
+void refreshStatus().finally(() => {
+  initSovereignVaultUI({
+    world3d,
+    audio,
+    isStaticPagesModeRef: () => isStaticPagesMode,
+    appendFeed,
+    offerDownload,
+    onCoinsUpdated: (bal) => { els.coinBalance.textContent = String(bal); },
+    onBudgetUpdated: (b) => renderBudgetStatus(b),
+  });
+});
+
+els.refImageInput?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) {
+    uploadedRefImage = null;
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 180;
+      c.getContext("2d").drawImage(img, 0, 0, 320, 180);
+      const dataUrl = c.toDataURL("image/jpeg", 0.72);
+      uploadedRefImage = { mime_type: "image/jpeg", data: dataUrl.split(",")[1] };
+      appendFeed({ agent: "agy", mode: "ref-image", latencyMs: 1, text: `Referenzbild geladen (${file.name}, WebRTC-safe <40 KB).` });
+    };
+    img.src = String(reader.result);
+  };
+  reader.readAsDataURL(file);
 });
 
 els.chkFoleyAudio.addEventListener("change", () => { audio.enabled = els.chkFoleyAudio.checked; });
@@ -393,6 +445,12 @@ async function triggerTriadRound({ isInitial = true, customSeed = null } = {}) {
     if (isStaticPagesMode) {
       const d = runBrowserTriadRound(customSeed || els.seedInput.value);
       [d.agents.agy, d.agents.grok, d.agents.claude].forEach(appendFeed);
+      els.metricIntegral.textContent = d.gate.sovereign_integral.toFixed(3);
+      els.metricOverlap.textContent = `ovl:${d.gate.agy_grok_overlap.toFixed(2)}`;
+      els.gateBadge.textContent = `${d.gate.decision} (${d.totalLatencyMs}ms)`;
+      if (d.worldBlueprint?.archetype && els.archetypeSelect) {
+        els.archetypeSelect.value = d.worldBlueprint.archetype;
+      }
       lastTriadRound = d; world3d.clearEscapePuzzle(); world3d.applyBlueprint(d.worldBlueprint, d.steerPrompt);
       return d;
     }
@@ -431,9 +489,19 @@ els.btnAcidToggle.addEventListener("click", () => {
 async function exportMidi(multiTrack) {
   const bpm = Number(els.rngBpm.value);
   const scale = els.midiScaleSelect.value;
+  const energy = Number(els.rngEnergy.value) / 100;
   if (isStaticPagesMode) {
-    const bytes = generateBrowserAcidMidiBytes({ bpm, bars: 4, seed: els.seedInput.value });
-    return offerDownload(new Blob([bytes], { type: "audio/midi" }), `n23-${scale}-${bpm}bpm.mid`, `MIDI (${bpm} BPM .mid)`);
+    const bytes = generateBrowserAcidMidiBytes({ bpm, bars: 4, seed: els.seedInput.value, scale, energy, multiTrack });
+    const fname = `n23-${multiTrack ? "4stem" : "303"}-${scale}-${bpm}bpm.mid`;
+    const label = `${multiTrack ? "4-Stem Kit" : "303"} (${bpm} BPM .mid)`;
+    offerDownload(new Blob([bytes], { type: "audio/midi" }), fname, label);
+    appendFeed({
+      agent: "claude",
+      mode: multiTrack ? "4-track-smf1" : "1-track-smf0",
+      latencyMs: 1,
+      text: `${multiTrack ? "4-Spur Ableton Stem-Kit (909 + Bodyravv + 303 + Stabs)" : "1-Spur 303 Acid Lead"} in ${scale} @ ${bpm} BPM exportiert (${bytes.byteLength} Bytes).`,
+    });
+    return;
   }
   const resp = await fetch("./api/jockey/midi", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -452,7 +520,7 @@ els.btnNewEscape.addEventListener("click", async () => {
   const seed = `${els.escapeSeedInput.value}-${Date.now() % 997}`;
   const tier = Number(els.escapeTierSelect.value) || 4;
   const puzzle = isStaticPagesMode
-    ? generateBrowserEscapePuzzle(seed)
+    ? generateBrowserEscapePuzzle(seed, { tier })
     : await fetch("./api/escape/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed, tier }) }).then((r) => r.json());
   world3d.loadEscapePuzzle(puzzle, (st) => {
     els.escapeOracleStatus.textContent = `[Tier ${puzzle.tier || 2} · ${puzzle.theme.title}] MinHeap-A*: ${puzzle.oracle.expandedAStar} vs ${puzzle.oracle.expandedBfs} BFS (${puzzle.oracle.aStarSpeedupRatio}x) · ${puzzle.oracle.reachableStates} States · 0 Dead-Ends · Raum: ${st.room?.name || "?"} ${st.escaped ? "🏆 ENTKOMMEN!" : ""}`;
@@ -462,16 +530,28 @@ els.btnExitEscape.addEventListener("click", () => world3d.clearEscapePuzzle());
 
 els.btnRunArena.addEventListener("click", async () => {
   const arena = isStaticPagesMode
-    ? runBrowserArena(els.arenaConceptInput.value)
-    : await fetch("./api/arena/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: els.arenaConceptInput.value, limit: 6 }) }).then((r) => r.json());
+    ? runBrowserArena(els.arenaConceptInput.value, { limit: 12 })
+    : await fetch("./api/arena/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: els.arenaConceptInput.value, limit: 12 }) }).then((r) => r.json());
   lastArenaResult = arena; els.btnExportArena.disabled = false; els.arenaGrid.innerHTML = "";
+  if (arena.candidates[0]?.gate?.sovereign_integral) {
+    els.metricIntegral.textContent = Number(arena.candidates[0].gate.sovereign_integral).toFixed(3);
+    els.gateBadge.textContent = `ARENA #1 (${arena.candidates.length}x)`;
+  }
   arena.candidates.forEach((cand, idx) => {
     const card = document.createElement("div");
     card.className = `arena-card ${idx === 0 ? "winner" : ""}`;
     card.innerHTML = `<strong>${idx === 0 ? "🏆 " : ""}${cand.title}</strong><div style="color:#93a1c2;margin:4px 0;">Score: <b>${cand.score}</b></div><button type="button" style="width:100%;">Play in 3D</button>`;
-    card.querySelector("button").addEventListener("click", () => { world3d.clearEscapePuzzle(); world3d.resetCamera(); world3d.applyBlueprint(cand.worldBlueprint, cand.title); });
+    card.querySelector("button").addEventListener("click", () => {
+      world3d.clearEscapePuzzle();
+      world3d.resetCamera();
+      if (cand.worldBlueprint?.archetype && els.archetypeSelect) els.archetypeSelect.value = cand.worldBlueprint.archetype;
+      world3d.applyBlueprint(cand.worldBlueprint, cand.title);
+    });
     els.arenaGrid.appendChild(card);
   });
+  if (arena.candidates[0]?.worldBlueprint?.archetype && els.archetypeSelect) {
+    els.archetypeSelect.value = arena.candidates[0].worldBlueprint.archetype;
+  }
   world3d.applyBlueprint(arena.candidates[0].worldBlueprint, `🏆 ${arena.winnerTitle}`);
 });
 els.btnExportArena.addEventListener("click", () => lastArenaResult && offerDownload(new Blob([JSON.stringify(lastArenaResult.exportSpec, null, 2)], { type: "application/json" }), `level-spec-${lastArenaResult.arenaId}.json`, "level-spec.json"));
@@ -504,8 +584,32 @@ els.btnAutoTrailer.addEventListener("click", async () => {
   if (activeSession) await stopGenieWorld("Auto-Trailer gespeichert & Genie 4 gestoppt.");
 });
 
-els.btnVoteKeep.addEventListener("click", () => isStaticPagesMode ? recordBrowserBrierVote(1) : fetch("./api/si-algo/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome: 1, prob: 0.88 }) }));
-els.btnVoteDrift.addEventListener("click", () => isStaticPagesMode ? recordBrowserBrierVote(0) : fetch("./api/si-algo/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome: 0, prob: 0.88 }) }));
+async function handleBrierVote(outcome) {
+  if (isStaticPagesMode) {
+    const c = recordBrowserBrierVote(outcome, 0.88);
+    els.metricIntegral.textContent = c.sovereign_integral.toFixed(3);
+    els.metricOverlap.textContent = `${c.brier_delta >= 0 ? "+" : ""}${c.brier_delta.toFixed(2)} / d:${c.goodhart_drift.toFixed(2)}`;
+    els.gateBadge.textContent = `${c.decision} (n=${c.count})`;
+    appendFeed({
+      agent: outcome === 1 ? "agy" : "grok",
+      mode: "brier-anchor",
+      latencyMs: 0,
+      text: `${outcome === 1 ? "👍 Keep" : "👎 Drift"} erfasst (n=${c.count}) · Brier Δ ${c.brier_delta >= 0 ? "+" : ""}${c.brier_delta.toFixed(3)} · Drift ${c.goodhart_drift.toFixed(3)} · I_SI ${c.sovereign_integral.toFixed(3)}.`,
+    });
+    return;
+  }
+  const resp = await fetch("./api/si-algo/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ outcome, prob: 0.88 }),
+  }).then((r) => r.json()).catch(() => null);
+  if (resp?.calibration) {
+    const c = resp.calibration;
+    els.metricOverlap.textContent = `${c.brier_delta >= 0 ? "+" : ""}${c.brier_delta.toFixed(2)} / d:${c.goodhart_drift.toFixed(2)}`;
+  }
+}
+els.btnVoteKeep.addEventListener("click", () => void handleBrierVote(1));
+els.btnVoteDrift.addEventListener("click", () => void handleBrierVote(0));
 
 // --- Genie 4 Live WebRTC / WebSocket Session (Budget + Prepaid Coin Gatekeeper) ---
 async function startGenieWorld(preRound = null) {
@@ -524,6 +628,7 @@ async function startGenieWorld(preRound = null) {
     activeInteractionId = sessionData.interactionId;
     activeBurstCapSec = sessionData.burstCapSec || 12;
     const transport = els.transportSelect.value;
+    const { GoogleGenAI } = await import("@google/genai");
     const clientAi = new GoogleGenAI({ apiKey: sessionData.authToken, apiVersion: "v1beta" });
     const session = await clientAi.interactions.connect(activeInteractionId, { transport, api_version: "v1beta" }, { timeout_ms: 30_000 });
     activeSession = session;

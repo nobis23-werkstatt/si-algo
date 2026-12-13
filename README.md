@@ -4,7 +4,7 @@ Interactive `16:9` real-time world studio combining a **zero-cost playable 60 fp
 
 - **Live Browser Studio (`0,00 €` API Cost Lock):** <https://nobis23-werkstatt.github.io/si-algo/>
 - **Sibling Multi-CLI Orchestra (`multie`):** [`nobis23-werkstatt/multie`](https://github.com/nobis23-werkstatt/multie) (<https://nobis23-werkstatt.github.io/multie/>)
-- **NOBIS23 Werkstatt:** <https://nobis23-werkstatt.netlify.app/#forge>
+- **NOBIS23 Werkstatt:** <https://nobis23.com/#code>
 
 ## Architecture (`efficient++`)
 

@@ -184,7 +184,9 @@ export function initSovereignVaultUI({
       ? "Statischer GitHub-Pages-Modus: Lade dein signiertes .n23-godkey.json hoch (0 € Offline-ECDSA-Prüfung)."
       : "Sovereign Vault bereit: Nutze Localhost-Schnellfreigabe, Owner-Key (data/admin-vault.json) oder dein Passwort.";
 
+    const secretRow = secretInput?.closest(".seed-row");
     if (!isStaticPagesModeRef()) {
+      if (secretRow) secretRow.style.display = "";
       try {
         const st = await fetch("./api/admin/status", { headers: adminHeaders() }).then((r) => r.json());
         if (st.publicKeySpkiB64) activePinnedSpki = st.publicKeySpkiB64;
@@ -194,6 +196,7 @@ export function initSovereignVaultUI({
       }
     } else {
       btnLoopbackUnlock.style.display = "none";
+      if (secretRow) secretRow.style.display = "none";
     }
     modal.classList.remove("hidden");
   }
@@ -208,22 +211,24 @@ export function initSovereignVaultUI({
     const wantsRazz = hash === "#razz" || hash === "#neo-blick";
     const wantsModal = wantsRazz || hash === "#god" || hash === "#admin";
 
-    // 1. Check active backend Admin session first
-    try {
-      const resp = await fetch("./api/admin/status", { headers: adminHeaders() });
-      if (resp.ok) {
-        const st = await resp.json();
-        if (st.publicKeySpkiB64) activePinnedSpki = st.publicKeySpkiB64;
-        if (st.unlocked) {
-          unlockedAdmin = true;
-          unlockedGod = true;
-          applyUnlockedUI({ autoNeoBlick: wantsRazz });
-          await refreshAdminOverview();
-          return;
+    // 1. Check active backend Admin session first (skip in static GitHub Pages mode to avoid 404 noise)
+    if (!isStaticPagesModeRef()) {
+      try {
+        const resp = await fetch("./api/admin/status", { headers: adminHeaders() });
+        if (resp.ok) {
+          const st = await resp.json();
+          if (st.publicKeySpkiB64) activePinnedSpki = st.publicKeySpkiB64;
+          if (st.unlocked) {
+            unlockedAdmin = true;
+            unlockedGod = true;
+            applyUnlockedUI({ autoNeoBlick: wantsRazz });
+            await refreshAdminOverview();
+            return;
+          }
         }
+      } catch {
+        // Static GitHub Pages fallback
       }
-    } catch {
-      // Static GitHub Pages fallback
     }
 
     // 2. Check saved portable .n23-godkey.json in localStorage
@@ -313,27 +318,35 @@ export function initSovereignVaultUI({
 
   // 2. Owner-Key / Custom Passphrase Unlock
   $("btnVaultSecretUnlock")?.addEventListener("click", async () => {
-    const secret = secretInput.value.trim();
-    if (!secret) return;
-    const res = await fetch("./api/admin/unlock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      statusMsg.textContent = data.error || "Entsperren fehlgeschlagen.";
+    if (isStaticPagesModeRef()) {
+      statusMsg.textContent = "Im statischen GitHub-Pages-Modus bitte unten deine signierte .n23-godkey.json wählen.";
       return;
     }
-    secretInput.value = "";
-    adminToken = data.adminToken;
-    sessionStorage.setItem(STORAGE_ADMIN_TOKEN, adminToken);
-    unlockedAdmin = true;
-    unlockedGod = true;
-    applyUnlockedUI({ autoNeoBlick: window.location.hash.toLowerCase() === "#razz" });
-    closeModal();
-    tabGod?.click();
-    await refreshAdminOverview();
+    const secret = secretInput.value.trim();
+    if (!secret) return;
+    try {
+      const res = await fetch("./api/admin/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        statusMsg.textContent = data.error || "Entsperren fehlgeschlagen.";
+        return;
+      }
+      secretInput.value = "";
+      adminToken = data.adminToken;
+      sessionStorage.setItem(STORAGE_ADMIN_TOKEN, adminToken);
+      unlockedAdmin = true;
+      unlockedGod = true;
+      applyUnlockedUI({ autoNeoBlick: window.location.hash.toLowerCase() === "#razz" });
+      closeModal();
+      tabGod?.click();
+      await refreshAdminOverview();
+    } catch {
+      statusMsg.textContent = "Lokales Admin-Backend nicht erreichbar.";
+    }
   });
 
   // 3. Portable .n23-godkey.json Upload (Works offline on GitHub Pages!)

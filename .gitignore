@@ -5,3 +5,5 @@ data/
 *.log
 *.n23-godkey.json
 .admin-vault.json
+
+_site/
